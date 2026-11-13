@@ -76,6 +76,7 @@ idf_component_register(
                  "touch/touch.c"
                  "uart/uart.c"
                  "wifi/wifi.c"
+                 "wifi/wifi_test.c"
                  "${GEN_C}"
                  "${STRRES_C}"
     INCLUDE_DIRS "."

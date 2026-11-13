@@ -65,6 +65,7 @@ main/
   touch/touch.c             capacitive touch pads
   uart/uart.c               auxiliary UART, separate from the console
   wifi/wifi.c               the bring-up half of WiFi, layered on wifi_manager
+  wifi/wifi_test.c          `wifi-test`: the TX-power sweep (join, uplink iperf, ping)
 partitions/                 A/B OTA layouts for 4/8/16 MB
 patches/                    shared-component changes this project needs but
                             that are not tagged in esp_components yet
@@ -192,6 +193,11 @@ anything that exposes credentials or changes the device.
 - **`idf.py flash` is not enough.** It writes `ota_0` while the bootloader
   follows `otadata`, so after an OTA a plain flash leaves the device running the
   old firmware, silently. Use `tools/flash_a.py`.
+- **`wifi-test run` blocks the shell and drops the web console.** It rejoins at every
+  power level, so run it from serial; there is no abort, a reset ends it. It owns
+  iperf and the TX-power ceiling while it runs (`wifi_iperf_set_hook()`,
+  `wifi_tx_power_set()`) and restores the ceiling after. It pins `wifi_manager` to one
+  network with `wifi_manager_connect_to()` and clears the pin at the end.
 - **Do not call `esp_wifi_scan_start()` from this project.** `wifi_manager` owns
   the WiFi driver and its `WIFI_EVENT_SCAN_DONE` handler consumes or clears the
   records before a blocking scan started here returns — the command reports no

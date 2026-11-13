@@ -151,6 +151,10 @@ would not rejoin at 14 or above. Streaming 300 kHz stereo over `audio-net` needs
 9.6 Mbit/s, so on that board use 4 or 5. Measure with `wifi iperf` after each change
 rather than assuming 8 is safe; see `results/audio_net_300khz_stereo_findings.md`.
 
+[`wifi-test run`](wifi-test.md) automates this: it sweeps the known networks across a
+list of levels, rejoining at each, and reports join, throughput, ping loss and link
+losses per level.
+
 A new ceiling governs frames sent from then on; an association already in place
 was negotiated at the old one. To test a join, set the power and then `wifi on`
 after a `wifi off`, or `wifi connect`.

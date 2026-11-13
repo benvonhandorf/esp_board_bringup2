@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Which docs page covers which group. A group with no page of its own is
 # documented in another one -- the I2C parts all live in docs/i2c.md.
 PAGE = {
-    "sys": "sys", "net": "net", "wifi": "wifi",
+    "sys": "sys", "net": "net", "wifi": "wifi", "wifi-test": "wifi-test",
     "gpio": "gpio", "gpio-pwm": "gpio",
     "i2c": "i2c", "i2c-ina219": "i2c", "i2c-ina226": "i2c", "i2c-ina237": "i2c",
     "i2c-sht4x": "i2c", "i2c-nau7802": "i2c", "i2c-lm75bdp": "i2c",

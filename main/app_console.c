@@ -67,6 +67,7 @@
 #include "touch.h"
 #include "uart.h"
 #include "wifi.h"
+#include "wifi_test.h"
 #include "wifi_manager.h"
 
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
@@ -279,6 +280,32 @@ static const cli_group_t wifi_group = {
     .command_count = ARRAY_COUNT(wifi_commands),
     .command_text = wifi_text,
     .help_id = STR_WIFI_GROUP_HELP,
+};
+
+/* ------------------------------------------------------------------ */
+/* wifi-test -- the TX-power sweep; see main/wifi/wifi_test.c           */
+/* ------------------------------------------------------------------ */
+
+static const cli_command_t wifi_test_commands[] = {
+    {"run",    NULL, NULL, cmd_wifi_test_run},
+    {"last",   NULL, NULL, cmd_wifi_test_last},
+    {"config", NULL, NULL, cmd_wifi_test_config},
+};
+
+static const cli_command_text_t wifi_test_text[] = {
+    {STR_WIFI_TEST_RUN_USAGE,    STR_WIFI_TEST_RUN_HELP},
+    {STR_WIFI_TEST_LAST_USAGE,   STR_WIFI_TEST_LAST_HELP},
+    {STR_WIFI_TEST_CONFIG_USAGE, STR_WIFI_TEST_CONFIG_HELP},
+};
+_Static_assert(ARRAY_COUNT(wifi_test_text) == ARRAY_COUNT(wifi_test_commands),
+               "wifi-test help ids and commands must be the same length");
+
+static const cli_group_t wifi_test_group = {
+    .name = "wifi-test",
+    .commands = wifi_test_commands,
+    .command_count = ARRAY_COUNT(wifi_test_commands),
+    .command_text = wifi_test_text,
+    .help_id = STR_WIFI_TEST_GROUP_HELP,
 };
 
 /* ------------------------------------------------------------------ */
@@ -1326,6 +1353,7 @@ static const cli_group_t *const groups[] = {
     &sys_group,
     &net_group,
     &wifi_group,
+    &wifi_test_group,
     &gpio_group,
     &pwm_group,
     &i2c_group,

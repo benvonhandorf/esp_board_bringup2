@@ -63,7 +63,7 @@ static const char *auth_mode_name(wifi_auth_mode_t mode)
  * link stuck on an older/narrower mode than the AP supports is visible at a
  * glance -- useful when throughput is lower than expected and RF is one of
  * the suspects. */
-static const char *phy_mode_name(const wifi_ap_record_t *ap)
+const char *wifi_phy_mode_name(const wifi_ap_record_t *ap)
 {
     static char name[32];
     char *p = name;
@@ -104,7 +104,7 @@ static const char *phy_mode_name(const wifi_ap_record_t *ap)
     return name;
 }
 
-static const char *bandwidth_name(wifi_bandwidth_t bw)
+const char *wifi_bandwidth_name(wifi_bandwidth_t bw)
 {
     switch (bw) {
     case WIFI_BW20: return "20 MHz";
@@ -458,8 +458,8 @@ int cmd_wifi_status(int argc, char **argv)
     STRRES_PRINTF(STR_WIFI_INFO_RSSI, ap.rssi);
     STRRES_PRINTF(STR_WIFI_INFO_CHANNEL, ap.primary);
     STRRES_PRINTF(STR_WIFI_INFO_SECURITY, auth_mode_name(ap.authmode));
-    STRRES_PRINTF(STR_WIFI_INFO_PHY, phy_mode_name(&ap));
-    STRRES_PRINTF(STR_WIFI_INFO_BANDWIDTH, bandwidth_name(ap.bandwidth));
+    STRRES_PRINTF(STR_WIFI_INFO_PHY, wifi_phy_mode_name(&ap));
+    STRRES_PRINTF(STR_WIFI_INFO_BANDWIDTH, wifi_bandwidth_name(ap.bandwidth));
 
     int8_t tx_power = 0;
     if (esp_wifi_get_max_tx_power(&tx_power) == ESP_OK) {
@@ -518,8 +518,29 @@ int cmd_wifi_netstats(int argc, char **argv)
  * through the diag fan-out and therefore reach the web console too. The
  * default implementation prints straight to stdout.
  */
+static wifi_iperf_hook_t s_iperf_hook;
+
+void wifi_iperf_set_hook(wifi_iperf_hook_t hook)
+{
+    s_iperf_hook = hook;
+}
+
+void wifi_iperf_stop(void)
+{
+    if (running_iperf >= 0) {
+        iperf_stop_instance(running_iperf);
+        running_iperf = -1;
+    }
+}
+
 void iperf_report_output(const iperf_report_t *report)
 {
+    /* A measurement that owns iperf collects the numbers itself; printing a
+     * line per interval as well would bury its one-line-per-step report. */
+    if (s_iperf_hook) {
+        s_iperf_hook(report);
+        return;
+    }
     if (report->report_type == IPERF_REPORT_CONNECT_INFO) {
         STRRES_PRINTF(STR_WIFI_IPERF_CONNECTED, report->connect_info.socket);
         STRRES_PRINTF(STR_WIFI_IPERF_HEADER, "Interval", "Transfer", "Bandwidth");
@@ -538,7 +559,7 @@ void iperf_report_output(const iperf_report_t *report)
 }
 
 /* Parse "<host>:<port>", where the port is optional. */
-static int parse_target(const char *text, esp_ip4_addr_t *addr, uint16_t *port)
+int wifi_parse_iperf_target(const char *text, esp_ip4_addr_t *addr, uint16_t *port)
 {
     char host[64];
     const char *colon = strrchr(text, ':');
@@ -612,13 +633,13 @@ int cmd_wifi_iperf(int argc, char **argv)
     }
 
     STRRES_PRINTF(STR_WIFI_IPERF_LINK,
-                  ap.rssi, phy_mode_name(&ap), bandwidth_name(ap.bandwidth));
+                  ap.rssi, wifi_phy_mode_name(&ap), wifi_bandwidth_name(ap.bandwidth));
 
     bool continuous = (argc > 2 && strcasecmp(argv[2], "continuous") == 0);
 
     esp_ip4_addr_t server = {0};
     uint16_t port = IPERF_DEFAULT_PORT;
-    if (parse_target(argv[1], &server, &port) < 0) {
+    if (wifi_parse_iperf_target(argv[1], &server, &port) < 0) {
         STRRES_ERROR(STR_WIFI_COULD_NOT_RESOLVE, argv[1]);
         return -1;
     }
@@ -685,6 +706,18 @@ static void tx_power_on_wifi_event(void *arg, esp_event_base_t base, int32_t id,
     if (dbm != 0 && (id == WIFI_EVENT_STA_START || id == WIFI_EVENT_AP_START)) {
         apply_tx_power(dbm);
     }
+}
+
+esp_err_t wifi_tx_power_set(int dbm)
+{
+    /* 0 is "default": clear the ceiling and put the driver back at its own. */
+    s_tx_power_dbm = dbm;
+    return apply_tx_power(dbm ? dbm : TX_POWER_MAX_DBM);
+}
+
+int wifi_tx_power_get(void)
+{
+    return s_tx_power_dbm;
 }
 
 void wifi_tx_power_init(int dbm)

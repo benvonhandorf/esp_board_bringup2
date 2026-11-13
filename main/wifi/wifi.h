@@ -19,6 +19,12 @@
  * asks wifi_manager to do something, or reads what the driver reports.
  */
 
+#include "esp_err.h"
+#include "esp_netif_ip_addr.h"
+#include "esp_wifi_types.h"
+#include <sys/socket.h>   /* iperf_types.h uses sockaddr_storage without including it */
+#include "iperf_types.h"
+
 int cmd_wifi_scan(int argc, char **argv);
 int cmd_wifi_connect(int argc, char **argv);
 int cmd_wifi_ap(int argc, char **argv);
@@ -40,5 +46,29 @@ int cmd_wifi_txpower(int argc, char **argv);
  * this board's RF, not of the network being joined.
  */
 void wifi_tx_power_init(int dbm);
+
+/*
+ * What `wifi-test` needs from this file. It shares the transmit-power ceiling
+ * with `wifi txpower` rather than keeping a second copy, so the reapply-on-restart
+ * handler covers both.
+ */
+
+/* Set the ceiling (2..20 dBm) or 0 for the driver's default, and apply it now. */
+esp_err_t wifi_tx_power_set(int dbm);
+/* The ceiling in force: 0 means none. */
+int wifi_tx_power_get(void);
+
+const char *wifi_phy_mode_name(const wifi_ap_record_t *ap);   /* static buffer */
+const char *wifi_bandwidth_name(wifi_bandwidth_t bw);
+
+/* "<host>[:<port>]" to an address and port; -1 if it will not parse or resolve. */
+int wifi_parse_iperf_target(const char *text, esp_ip4_addr_t *addr, uint16_t *port);
+
+/* While a hook is set iperf's reports go to it instead of the console. The hook
+ * runs on iperf's report task. Pass NULL to restore printing. */
+typedef void (*wifi_iperf_hook_t)(const iperf_report_t *report);
+void wifi_iperf_set_hook(wifi_iperf_hook_t hook);
+/* Stop an iperf run `wifi iperf` left going. */
+void wifi_iperf_stop(void);
 
 #endif /* WIFI_H */

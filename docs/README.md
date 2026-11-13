@@ -11,6 +11,7 @@ conventions that apply everywhere (how commands are addressed, case folding,
 | [sys](sys.md) | Device information, restart, and OTA confirm/rollback | |
 | [net](net.md) | The configured link, and the services over it | `wifi` |
 | [wifi](wifi.md) | The radio itself: scanning, ad-hoc joins, throughput, powering it down | `net` |
+| [wifi-test](wifi-test.md) | A TX-power sweep over the known networks: join, throughput, ping, link losses | `wifi` |
 | [gpio](gpio.md) | Digital and analog pin access. `<pin>` accepts `4`, `0-5` or `1,4,8-10` | `gpio-pwm` |
 | [i2c](i2c.md) | I2C master, and every part that hangs off it | `i2c-ina219`, `i2c-ina226`, `i2c-ina237`, `i2c-sht4x`, `i2c-nau7802`, `i2c-lm75bdp`, `i2c-rx8130ce`, `i2c-aw9523b`, `i2c-pi4ioe` |
 | [uart](uart.md) | Auxiliary UART (separate from this console) | |

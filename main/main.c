@@ -21,6 +21,7 @@
 #include "ota.h"
 #include "ota_http.h"
 #include "wifi.h"
+#include "wifi_test.h"
 #include "wifi_manager.h"
 
 static const char *TAG = "main";
@@ -126,6 +127,10 @@ void app_main(void)
     /* 6. WiFi last. It is what makes NET_EVENT_LINK_UP happen, so everything
      *    that reacts to it is already listening by the time it can fire. */
     wifi_tx_power_init(s_config.top.wifi_tx_power_dbm);
+    wifi_test_init(s_config.top.wifi_test_iperf_server, s_config.top.wifi_test_levels,
+                   s_config.top.wifi_test_dwell_s, s_config.top.wifi_test_ping_interval_ms,
+                   s_config.top.wifi_test_max_ping_loss_pct,
+                   s_config.top.wifi_test_min_mbps);
     ESP_ERROR_CHECK(wifi_manager_init(&s_config.wifi));
     ESP_ERROR_CHECK(wifi_manager_start_station_mode());
     wifi_manager_scan_and_connect();
