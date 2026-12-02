@@ -181,7 +181,7 @@ dependencies:
       type: service
     version: 1.1.0
   espressif/tinyusb:
-    component_hash: e7f993ae9b1b0eb8779c04dd26b5f8900108a19e5e4534b19946e18f1edd8895
+    component_hash: 95e10bf67a64897daadb95681c032cfbbdc77240931fc23f47709a254a3db290
     dependencies:
     - name: idf
       require: private
@@ -195,7 +195,7 @@ dependencies:
     - esp32p4
     - esp32h4
     - esp32s31
-    version: 0.21.0~4
+    version: 0.21.0~6
   http_server:
     component_hash: 6b402f4d3696f1758b1ce94a81ff3ca2f41601b35ed93f629f4a5eb49c7bcd59
     dependencies:
@@ -452,7 +452,7 @@ dependencies:
     - esp32
     version: ab14ac777a14f475fd099b22957363546f169cea
   wifi_manager:
-    component_hash: 7afe9a23273da7ec70d23c102a17feb056c34d2f86a75479f362fe6291e11721
+    component_hash: 367e338386abfb275af8f142bfd847a8a51a3bbfe8d1669ffbd75f908b6fb257
     dependencies:
     - name: idf
       version: '>=5.0'
@@ -468,7 +468,7 @@ dependencies:
       git: https://github.com/benvonhandorf/esp_components.git
       path: wifi_manager
       type: git
-    version: fba07e28b12833539a6067749cf4b283187efeb8
+    version: fe5a17577167b8bdedad2bff522aa880edcbd1ca
 direct_dependencies:
 - audio_stream
 - audio_stream_http
@@ -502,6 +502,6 @@ direct_dependencies:
 - tone_gen
 - usb_mic
 - wifi_manager
-manifest_hash: 82980b7da044e3e651185d21a05fc3268c7d9d60d8a228b2e28622a49a055892
+manifest_hash: 7b1a2e3d32504ee46077eb4b75c61d2cb25e763e88ead35314b553cd6bf87e44
 target: esp32s3
 version: 3.0.0

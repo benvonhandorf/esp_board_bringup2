@@ -97,6 +97,7 @@ typedef struct {
     double up_mean, up_min, up_sd;
     unsigned zeros;
     unsigned ping_sent, ping_recv, loss_tenths, rtt_avg, rtt_max;
+    bool rtt_valid;
     uint32_t losses, drops;
     uint16_t reason;
 } step_t;
@@ -146,8 +147,14 @@ static void up_hook(const iperf_report_t *report)
 /* Ping, alongside it                                                  */
 /* ------------------------------------------------------------------ */
 
+/* The round trip is only trusted when it is under the ping timeout. A step on a
+ * board that has just booted can see SNTP step the clock mid-run, and the
+ * driver's time-gap then comes back as tens of millions of milliseconds. Those
+ * replies still count as received; they just carry no latency. */
+#define PING_TIMEOUT_MS 1000
+
 static struct {
-    volatile uint32_t recv, timeouts, rtt_sum, rtt_max;
+    volatile uint32_t recv, timeouts, rtt_n, rtt_sum, rtt_max;
 } s_ping;
 
 static void ping_ok(esp_ping_handle_t handle, void *args)
@@ -156,6 +163,10 @@ static void ping_ok(esp_ping_handle_t handle, void *args)
     uint32_t ms = 0;
     esp_ping_get_profile(handle, ESP_PING_PROF_TIMEGAP, &ms, sizeof(ms));
     s_ping.recv++;
+    if (ms > PING_TIMEOUT_MS) {
+        return;
+    }
+    s_ping.rtt_n++;
     s_ping.rtt_sum += ms;
     if (ms > s_ping.rtt_max) {
         s_ping.rtt_max = ms;
@@ -183,7 +194,7 @@ static esp_err_t ping_start(esp_ping_handle_t *handle)
     ip_addr_set_ip4_u32(&config.target_addr, ip.gw.addr);
     config.count = ESP_PING_COUNT_INFINITE;
     config.interval_ms = s_cfg.ping_ms;
-    config.timeout_ms = 1000;
+    config.timeout_ms = PING_TIMEOUT_MS;
 
     esp_ping_callbacks_t callbacks = {
         .on_ping_success = ping_ok,
@@ -328,8 +339,14 @@ static void run_step(step_t *r, const char *ssid, int dbm, const esp_ip4_addr_t 
     r->ping_recv = s_ping.recv;
     r->ping_sent = s_ping.recv + s_ping.timeouts;
     r->loss_tenths = r->ping_sent ? (1000u * s_ping.timeouts) / r->ping_sent : 0;
-    r->rtt_avg = s_ping.recv ? s_ping.rtt_sum / s_ping.recv : 0;
+    r->rtt_valid = s_ping.rtt_n > 0;
+    r->rtt_avg = r->rtt_valid ? s_ping.rtt_sum / s_ping.rtt_n : 0;
     r->rtt_max = s_ping.rtt_max;
+    char rtt_avg_text[12] = "n/a", rtt_max_text[12] = "n/a";
+    if (r->rtt_valid) {
+        snprintf(rtt_avg_text, sizeof(rtt_avg_text), "%ums", r->rtt_avg);
+        snprintf(rtt_max_text, sizeof(rtt_max_text), "%ums", r->rtt_max);
+    }
 
     r->pass = r->have_iperf && r->up_mean >= (double)s_cfg.min_mbps && r->zeros == 0 && r->losses == 0 &&
               r->loss_tenths <= s_cfg.max_loss_pct * 10u && r->ping_sent > 0;
@@ -345,13 +362,13 @@ static void run_step(step_t *r, const char *ssid, int dbm, const esp_ip4_addr_t 
         STRRES_PRINTF(STR_WIFI_TEST_STEP_OK, r->ssid, dbm, (unsigned long)r->join_ms,
                       r->rssi_mean, r->rssi_min, phy, bw, r->up_mean, r->up_min, r->up_sd, r->zeros,
                       r->ping_recv, r->ping_sent, r->loss_tenths / 10, r->loss_tenths % 10,
-                      r->rtt_avg, r->rtt_max, (unsigned long)r->losses, (unsigned long)r->drops,
+                      rtt_avg_text, rtt_max_text, (unsigned long)r->losses, (unsigned long)r->drops,
                       r->pass ? "PASS" : "FAIL");
     } else {
         STRRES_PRINTF(STR_WIFI_TEST_STEP_OK_NO_IPERF, r->ssid, dbm, (unsigned long)r->join_ms,
                       r->rssi_mean, r->rssi_min, phy, bw,
                       r->ping_recv, r->ping_sent, r->loss_tenths / 10, r->loss_tenths % 10,
-                      r->rtt_avg, r->rtt_max, (unsigned long)r->losses, (unsigned long)r->drops);
+                      rtt_avg_text, rtt_max_text, (unsigned long)r->losses, (unsigned long)r->drops);
     }
 }
 

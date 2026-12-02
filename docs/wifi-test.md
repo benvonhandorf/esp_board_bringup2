@@ -49,7 +49,7 @@ STEP net=Oblivion dbm=20 join=fail join_ms=22000 reason=2
 | `rssi` | Mean/minimum over the dwell, sampled once a second. |
 | `phy`, `bw` | Negotiated PHY mode and bandwidth. |
 | `up` | Uplink Mbit/s over one-second intervals: mean/minimum/standard deviation, then the number of seconds that carried no traffic (`0z`). Stalls are what a mean hides. |
-| `ping` | Gateway pings received/sent, loss, mean and maximum round trip, measured while the uplink is saturating the link. |
+| `ping` | Gateway pings received/sent, loss, mean and maximum round trip, measured while the uplink is saturating the link. The round trip reads `n/a` when no reply carried a trustworthy time, e.g. when SNTP stepped the clock mid-step on a board that has just booted; loss is still counted. |
 | `losses` | Times the link dropped during the dwell (`wifi_manager`'s link-loss counter). |
 | `drops` | lwIP link, IP and TCP drops during the dwell. |
 
