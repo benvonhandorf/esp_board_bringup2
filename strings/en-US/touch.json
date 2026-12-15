@@ -16,10 +16,10 @@
     "pin_spec_invalid": "Invalid pin specification: %s",
     "scan_start_failed": "Starting continuous scanning failed",
     "skip_duplicate": "Skipping GPIO %d: listed more than once\n",
-    "skip_not_touch": "Skipping GPIO %d: not a touch-capable pin (GPIO%d-%d only)\n",
+    "skip_not_touch": "Skipping GPIO %d: not a touch-capable pin (touch pads: GPIO %s)\n",
     "unexpected_argument": "Unexpected argument '%s'",
     "usage_watch": "Usage: watch <pads> [seconds]\n",
-    "usage_watch_pads": "<pads> is a single GPIO, a range, or a comma separated list, e.g. '1,3,5-7'. Touch-capable pins on this chip are GPIO%d-%d.\n",
+    "usage_watch_pads": "<pads> is a single GPIO, a range, or a comma separated list, e.g. '1,3,5-7'. Touch-capable pins on this chip: GPIO %s.\n",
     "watch.help": "Calibrate touch pads and report all of them, live",
     "watch.usage": "<pads> [seconds]",
     "watching": "\n\nWatching for %.0f s. Every pad is reported each tick, so a reacting neighbour is as visible as the one you touch.\n"

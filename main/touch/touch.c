@@ -1,12 +1,11 @@
 /*
  * Capacitive touch pad bring-up: `touch watch <pads> [seconds]`.
  *
- * Touch channels on hardware version 2 (ESP32-S2/S3) map 1:1 onto GPIO
- * numbers -- channel N is GPIO N (soc/touch_sensor_channel.h) -- so pads are
- * given and reported as GPIO numbers, consistent with every other command in
- * this project. Version 3 (ESP32-S31) is driven the same way, but IDF 6.1.1
- * ships no channel-to-GPIO table for it, so there the number is a channel id
- * and may not equal the GPIO.
+ * Pads are given and reported as GPIO numbers, consistent with every other
+ * command in this project. The channel behind a GPIO comes from IDF's own
+ * touch_sensor_channel_io_map[] (hal/touch_sensor_periph.h), which every chip
+ * with a touch sensor provides: channel N is GPIO N on the S2/S3, but GPIO 6+N
+ * on the S31, so nothing here may assume the two are equal.
  *
  * There is no hardware touch peripheral on the ESP32-C3, this project's
  * default target, so the real implementation below only builds for chips
@@ -18,6 +17,7 @@
 #include "touch.h"
 
 #include "soc/soc_caps.h"
+#include "hal/touch_sensor_periph.h"
 
 #if SOC_TOUCH_SENSOR_SUPPORTED && SOC_TOUCH_SENSOR_VERSION >= 2
 
@@ -42,12 +42,38 @@
 #define SIGNIFICANCE_MARGIN 6.0
 
 typedef struct {
-    int pin; /* == touch channel id on this hardware */
+    int pin;  /* GPIO number, as the user gave it */
+    int chan; /* touch channel behind it, from touch_sensor_channel_io_map[] */
     touch_channel_handle_t handle;
     double baseline;
     double noise;      /* peak |sample - baseline| observed during calibration */
     double peak_delta; /* peak |sample - baseline| observed during the watch */
 } pad_t;
+
+/* The touch channel on a GPIO, or -1 if the pin has none. */
+static int channel_of_gpio(int gpio)
+{
+    for (int c = SOC_TOUCH_MIN_CHAN_ID; c <= SOC_TOUCH_MAX_CHAN_ID; c++) {
+        if (touch_sensor_channel_io_map[c] == gpio) {
+            return c;
+        }
+    }
+    return -1;
+}
+
+/* "1,2,3": every touch-capable GPIO on this chip, for the messages. */
+static const char *pad_list(char *buf, size_t size)
+{
+    size_t n = 0;
+    buf[0] = '\0';
+    for (int c = SOC_TOUCH_MIN_CHAN_ID; c <= SOC_TOUCH_MAX_CHAN_ID && n < size; c++) {
+        int gpio = touch_sensor_channel_io_map[c];
+        if (gpio >= 0) {
+            n += snprintf(buf + n, size - n, "%s%d", n ? "," : "", gpio);
+        }
+    }
+    return buf;
+}
 
 /* Drop anything out of range or repeated, saying which and why rather than
  * silently testing a smaller set than was asked for. Mirrors the pin
@@ -63,11 +89,12 @@ static int validate_pads(const int *requested, int requested_count, pad_t *pads)
 
         if (duplicate) {
             STRRES_PRINTF(STR_TOUCH_SKIP_DUPLICATE, requested[i]);
-        } else if (requested[i] < (int)SOC_TOUCH_MIN_CHAN_ID || requested[i] > SOC_TOUCH_MAX_CHAN_ID) {
-            STRRES_PRINTF(STR_TOUCH_SKIP_NOT_TOUCH,
-                          requested[i], SOC_TOUCH_MIN_CHAN_ID, SOC_TOUCH_MAX_CHAN_ID);
+        } else if (channel_of_gpio(requested[i]) < 0) {
+            char list[96];
+            STRRES_PRINTF(STR_TOUCH_SKIP_NOT_TOUCH, requested[i], pad_list(list, sizeof(list)));
         } else {
             pads[count].pin = requested[i];
+            pads[count].chan = channel_of_gpio(requested[i]);
             pads[count].handle = NULL;
             pads[count].baseline = 0.0;
             pads[count].noise = 0.0;
@@ -109,7 +136,8 @@ int cmd_touch_watch(int argc, char **argv)
 {
     if (argc < 2) {
         STRRES_PRINTF(STR_TOUCH_USAGE_WATCH);
-        STRRES_PRINTF(STR_TOUCH_USAGE_WATCH_PADS, SOC_TOUCH_MIN_CHAN_ID, SOC_TOUCH_MAX_CHAN_ID);
+        char list[96];
+        STRRES_PRINTF(STR_TOUCH_USAGE_WATCH_PADS, pad_list(list, sizeof(list)));
         return -1;
     }
 
@@ -191,7 +219,7 @@ int cmd_touch_watch(int argc, char **argv)
     bool scanning = false;
 
     for (int i = 0; i < count; i++) {
-        err = touch_sensor_new_channel(sens, pads[i].pin, &chan_cfg, &pads[i].handle);
+        err = touch_sensor_new_channel(sens, pads[i].chan, &chan_cfg, &pads[i].handle);
         if (err != ESP_OK) {
             STRRES_ERROR(STR_TOUCH_CHANNEL_ALLOC_FAILED,
                          pads[i].pin, esp_err_to_name(err));

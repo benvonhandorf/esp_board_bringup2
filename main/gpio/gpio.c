@@ -560,9 +560,12 @@ int cmd_gpio_short(int argc, char **argv)
 
     #undef SHORTED
 
-    /* Leave the pins passive rather than holding pull-ups on someone's bus. */
+    /* Leave the pins passive rather than holding pull-ups on someone's bus, and
+     * give back the reservation driving them took (see measure_pin()). The pins
+     * were all drivable, so none was reserved by anyone else before this ran. */
     for (int i = 0; i < count; i++) {
         configure_pin_pull(pins[i], GPIO_MODE_INPUT, PULL_NONE);
+        esp_gpio_revoke(BIT64(pins[i]));
     }
 
     const int total_shorts = adjacent_shorts + other_shorts;
@@ -760,11 +763,18 @@ typedef struct {
 
 static rc_result_t measure_pin(int pin, uint32_t limit)
 {
+    /* gpio_config() reserves a pin it makes an output and nothing gives it back,
+     * so a measurement that left it reserved would make the next survey see the
+     * whole chip as "in use". Only release what this call took. */
+    const bool was_reserved = esp_gpio_is_reserved(BIT64(pin));
     const uint32_t overhead = measure_overhead(pin, limit);
     rc_result_t r;
     r.ext = measure_rise(pin, PULL_NONE, limit, overhead);
     r.par = measure_rise(pin, PULL_UP, limit, overhead);
     configure_pin_pull(pin, GPIO_MODE_INPUT, PULL_NONE);
+    if (!was_reserved) {
+        esp_gpio_revoke(BIT64(pin));
+    }
     return r;
 }
 

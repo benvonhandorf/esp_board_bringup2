@@ -2,10 +2,13 @@
 
 [← Command reference](README.md) · [Project README](../README.md)
 
-The ESP32-S3 has a capacitive touch peripheral on GPIO1–14, one channel per
-pin. `<pads>` accepts the same `4`, `0-5` or `1,4,8-10` forms as every `gpio`
-command, and the numbers are GPIO numbers — the channel a pad uses is the same
-number, so there is nothing extra to look up.
+The ESP32-S3 has a capacitive touch peripheral on GPIO1–14 and the ESP32-S31 on
+GPIO6–19. `<pads>` accepts the same `4`, `0-5` or `1,4,8-10` forms as every `gpio`
+command, and the numbers are always GPIO numbers. The command looks the channel
+up in ESP-IDF's own table for the chip (`touch_sensor_channel_io_map[]`), so
+nothing is assumed about the two being equal — they are on the S3, but channel 0
+is GPIO6 on the S31. A pin with no touch channel is skipped and the message
+lists the ones the chip has.
 
 **Not available on the ESP32-C3** — this project's default build target has no
 touch sensor peripheral at all. The command still appears in `help`, but
@@ -55,7 +58,7 @@ to catch; whether 5.8x calibration noise on a neighbour is fine for a given
 board is a judgement call the pad layout has to answer, not this tool — the
 number is what makes that judgement possible.
 
-Pins outside GPIO1–14, or repeated in the list, are skipped with the reason
+Pins with no touch channel, or repeated in the list, are skipped with the reason
 rather than silently reducing the set under test.
 
 Nothing persists between runs: the touch controller and every channel are

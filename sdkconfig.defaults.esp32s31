@@ -1,6 +1,17 @@
-# ESP32-S31. Bring-up only: no board is known yet, so no PSRAM and the default
-# CPU clock. Native USB-Serial-JTAG console, as on the S3.
+# ESP32-S31 -- Waveshare ESP32-S31-Zero N32R16 (ESP32-S31NRV16): 32 MB NOR flash
+# (GigaDevice 0xC8/0x4019, 1.8 V) and 16 MB embedded PSRAM. Native USB-Serial-JTAG
+# console on the Type-C port (GPIO33/34).
 CONFIG_IDF_TARGET="esp32s31"
-CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+
+# The 16 MB A/B layout; the rest of the flash is unused for now.
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/16mb_ota.csv"
+
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# 16 MB embedded PSRAM. Octal is the only mode IDF offers for this chip. CAPS_ALLOC
+# keeps plain malloc() in internal RAM, as on the S3.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_USE_CAPS_ALLOC=y
