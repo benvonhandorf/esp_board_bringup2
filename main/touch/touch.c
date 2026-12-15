@@ -4,7 +4,9 @@
  * Touch channels on hardware version 2 (ESP32-S2/S3) map 1:1 onto GPIO
  * numbers -- channel N is GPIO N (soc/touch_sensor_channel.h) -- so pads are
  * given and reported as GPIO numbers, consistent with every other command in
- * this project.
+ * this project. Version 3 (ESP32-S31) is driven the same way, but IDF 6.1.1
+ * ships no channel-to-GPIO table for it, so there the number is a channel id
+ * and may not equal the GPIO.
  *
  * There is no hardware touch peripheral on the ESP32-C3, this project's
  * default target, so the real implementation below only builds for chips
@@ -61,7 +63,7 @@ static int validate_pads(const int *requested, int requested_count, pad_t *pads)
 
         if (duplicate) {
             STRRES_PRINTF(STR_TOUCH_SKIP_DUPLICATE, requested[i]);
-        } else if (requested[i] < SOC_TOUCH_MIN_CHAN_ID || requested[i] > SOC_TOUCH_MAX_CHAN_ID) {
+        } else if (requested[i] < (int)SOC_TOUCH_MIN_CHAN_ID || requested[i] > SOC_TOUCH_MAX_CHAN_ID) {
             STRRES_PRINTF(STR_TOUCH_SKIP_NOT_TOUCH,
                           requested[i], SOC_TOUCH_MIN_CHAN_ID, SOC_TOUCH_MAX_CHAN_ID);
         } else {
@@ -144,8 +146,14 @@ int cmd_touch_watch(int argc, char **argv)
      * cycles per sample, 0.5-2.2 V charge window, self-bias. This driver has
      * no way to know a board's pad geometry ahead of time, so it uses the
      * same starting point Espressif ships rather than inventing one. */
+#if SOC_TOUCH_SENSOR_VERSION == 3
+    /* Hardware version 3 (ESP32-S31): one sample configuration, the example's
+     * divider and drive settings (div_num 1, coarse 1, fine 1). */
+    touch_sensor_sample_config_t sample_cfg = TOUCH_SENSOR_V3_DEFAULT_SAMPLE_CONFIG(1, 1, 1);
+#else
     touch_sensor_sample_config_t sample_cfg = TOUCH_SENSOR_V2_DEFAULT_SAMPLE_CONFIG(
         500, TOUCH_VOLT_LIM_L_0V5, TOUCH_VOLT_LIM_H_2V2);
+#endif
     touch_sensor_config_t sens_cfg = TOUCH_SENSOR_DEFAULT_BASIC_CONFIG(1, &sample_cfg);
 
     touch_sensor_handle_t sens = NULL;
@@ -163,13 +171,21 @@ int cmd_touch_watch(int argc, char **argv)
      * guessed ahead of time. On hardware version 2 (S2/S3, the only chips
      * this branch builds for) that field is 22 bits wide -- UINT32_MAX
      * overflows it and touch_sensor_new_channel() rejects every channel with
-     * ESP_ERR_INVALID_ARG, regardless of which pin was requested.
+     * ESP_ERR_INVALID_ARG, regardless of which pin was requested. On
+     * version 3 (S31) the field is 16 bits wide, and there is no charge speed
+     * or initial voltage per channel.
      */
+#if SOC_TOUCH_SENSOR_VERSION == 3
+    touch_channel_config_t chan_cfg = {
+        .active_thresh = {0xFFFF},
+    };
+#else
     touch_channel_config_t chan_cfg = {
         .active_thresh = {0x3FFFFF},
         .charge_speed = TOUCH_CHARGE_SPEED_7,
         .init_charge_volt = TOUCH_INIT_CHARGE_VOLT_DEFAULT,
     };
+#endif
 
     int ret = -1;
     bool scanning = false;

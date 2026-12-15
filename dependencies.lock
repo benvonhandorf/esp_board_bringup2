@@ -1,6 +1,6 @@
 dependencies:
   audio_stream:
-    component_hash: 9a4e9faafbddbcaa6976075104990d08d8acddfea57a610a665b8b78d3eb6d5b
+    component_hash: 9fb1f6701e8612e91b44e1b730827c2cf1857046d138f1de9f4e830337aab1d1
     dependencies:
     - name: idf
       version: '>=5.3'
@@ -18,16 +18,17 @@ dependencies:
     - esp32s3
     - esp32c3
     - esp32p4
-    version: fe463bd277e44cb701e04faf436d432653e6537c
+    - esp32s31
+    version: 128d56f972a1beadf8cbb0a4a9ab1a8c5b35a72c
   audio_stream_http:
-    component_hash: ec6de1512f994720e5502bd2b12a56e0e838efc2c5cb78e0d61b77e03f491a84
+    component_hash: 73332180433c166376a53e9f638908f0e70160d9b1e4318e243cb19796f59749
     dependencies:
     - name: idf
       version: '>=5.3'
     - git: https://github.com/benvonhandorf/esp_components.git
       name: audio_stream
       path: audio_stream
-      version: audio_stream-v0.1.1
+      version: audio_stream-v0.1.2
     source:
       git: https://github.com/benvonhandorf/esp_components.git
       path: audio_stream_http
@@ -38,16 +39,17 @@ dependencies:
     - esp32s3
     - esp32c3
     - esp32p4
-    version: 295295ada46cfbc0ea74157e91a6306f346014aa
+    - esp32s31
+    version: 03773db173a1e488decf563b3cda57706cf3cf1a
   audio_stream_usb:
-    component_hash: 073fa089a7836baa70c619b13dcf869eeba5869af383b08e84cbaac9d45cb996
+    component_hash: 4012d187ed15bc07bf3852f398736002b424c299938cef63c1e47c10762891c7
     dependencies:
     - name: idf
       version: '>=5.3'
     - git: https://github.com/benvonhandorf/esp_components.git
       name: audio_stream
       path: audio_stream
-      version: audio_stream-v0.1.1
+      version: audio_stream-v0.1.2
     - git: https://github.com/benvonhandorf/esp_components.git
       name: usb_mic
       path: usb_mic
@@ -63,7 +65,7 @@ dependencies:
     - esp32s31
     - esp32c3
     - esp32
-    version: a4d2bc92e9753544b14deb793855db7f7a47f856
+    version: 057f9a011b35a81e58614ef7b4d3c1469f617d5f
   aw9523b:
     component_hash: 7374ef9fee7b9aa1caf9424620404226ea4cf7e64c1fb5e922e108669d4efc7b
     dependencies:
@@ -227,7 +229,7 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 6.0.2
+    version: 6.1.1
   ina219:
     component_hash: 7f6245eee604aee1bbce009f52b56c2760d59f925672509d215d14b042d7969b
     dependencies:
@@ -259,7 +261,7 @@ dependencies:
       type: git
     version: c7c244b1fc67d3b590ea2b68134d6282cc37ea7f
   joltwallet/littlefs:
-    component_hash: e1a0f4a6adf821759cb34703a91107bbdce5d7ff6f4728f40ab012bb87842974
+    component_hash: 98b5f96bcfbbfad65630fc3c47374e1b0da438c85432f76c7f4676010247576b
     dependencies:
     - name: idf
       require: private
@@ -267,7 +269,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 1.23.1
+    version: 1.23.4
   js2c:
     component_hash: 29f3210fb356397915316e92e3008d454958d6e110fd509aecc36773bb7dd0a1
     dependencies:
@@ -502,6 +504,6 @@ direct_dependencies:
 - tone_gen
 - usb_mic
 - wifi_manager
-manifest_hash: 7b1a2e3d32504ee46077eb4b75c61d2cb25e763e88ead35314b553cd6bf87e44
+manifest_hash: a91c6f51790a281fb0975bca25bbb2f5f108eb417064c1896b61e358738810a5
 target: esp32s3
 version: 3.0.0
